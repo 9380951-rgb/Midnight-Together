@@ -11,9 +11,9 @@
 /* VOICE: tender, quiet, a friend keeping you company at night; never loud.
    IDEA: a row of lit windows across a dark town; every capital is a window that lights up at its midnight.
    PICTURE: the world drawn in time: 26 columns, one per hour, a coral midnight line sweeping right to left.
-   COLOUR and TYPE: pine night #0f2422, frost #eef2ee, lantern coral #ff8f6b, window glow #ffd8b8; Newsreader + Figtree.
+   COLOUR and TYPE: night blue #0d1a30, frost #eef2f8, lantern coral #ff8f6b, window glow #ffd8b8; Newsreader + Figtree.
    LAYOUT: a single phone column, the map up top, bottom tab bar, sheets that slide up. */
-:root{color-scheme:dark;--bg:#0f2422;--raise:#163330;--line:#25463f;--ink:#eef2ee;--mute:#a7bdb6;--acc:#ff8f6b;--lit:#ffd8b8;--dim:#3d6159;--serif:"Newsreader",Georgia,serif}
+:root{color-scheme:dark;--bg:#0d1a30;--raise:#16243e;--line:#27395c;--ink:#eef2f8;--mute:#a9b7cf;--acc:#ff8f6b;--lit:#ffd8b8;--dim:#3e5379;--serif:"Newsreader",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Figtree",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -53,7 +53,7 @@ main{flex:1;overflow:hidden;position:relative}
 .lede h1 em{font-style:italic;color:var(--lit)}
 .next{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .next strong{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:600;white-space:nowrap}
-.fig{position:relative;height:clamp(260px,62vw,360px);margin:0 -20px;background:linear-gradient(#0f2422,#102a27)}
+.fig{position:relative;height:clamp(260px,62vw,360px);margin:0 -20px;background:linear-gradient(#0d1a30,#101f38)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .cap{font-size:14px;color:var(--mute);margin:10px 0 18px}
 .you{background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:2px;margin-bottom:26px}
@@ -191,7 +191,7 @@ textarea{flex:1;resize:none;min-height:48px;max-height:120px;background:var(--ra
 </div>
 
 <style>
-.scrim{position:fixed;inset:0;background:rgba(6,16,15,.6);display:none;z-index:5}
+.scrim{position:fixed;inset:0;background:rgba(5,10,24,.6);display:none;z-index:5}
 .scrim.on{display:block}
 .sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(600px,100%);background:var(--raise);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));z-index:6;transition:transform .28s ease;border:1px solid var(--line)}
 .sheet.on{transform:translate(-50%,0)}
@@ -201,7 +201,7 @@ textarea{flex:1;resize:none;min-height:48px;max-height:120px;background:var(--ra
 .sheet .acts{display:grid;gap:10px}
 .sheet .small{display:flex;gap:10px}
 .sheet .small .btn{flex:1}
-.moment{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 70%,#1c3d39 0,#0f2422 60%);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px}
+.moment{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 70%,#1c2d4d 0,#0d1a30 60%);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px}
 .moment.on{display:flex}
 .moment .n{font-family:var(--serif);font-size:clamp(120px,40vw,200px);line-height:1;color:var(--lit);font-variant-numeric:tabular-nums;animation:breathe 1s ease-in-out infinite}
 .moment h2{font-size:clamp(40px,11vw,56px);line-height:1.05}
@@ -280,29 +280,29 @@ function drawMap(){
   const sg=groups.find(g=>g.t===sel);
   if(sg){const sx=X(sg.o/60);s+=`<rect x="${sx}" y="${top-6}" width="${cw}" height="${H-top-bot+12}" fill="#ff8f6b" opacity=".16"/>`}
   const step=narrow?4:2;
-  for(let h=-12;h<=14;h+=step)s+=`<text x="${X(h)+cw/2}" y="${H-12}" fill="#a7bdb6" font-size="12" text-anchor="middle">${h>0?'+':h<0?'−':''}${Math.abs(h)}</text>`;
+  for(let h=-12;h<=14;h+=step)s+=`<text x="${X(h)+cw/2}" y="${H-12}" fill="#a9b7cf" font-size="12" text-anchor="middle">${h>0?'+':h<0?'−':''}${Math.abs(h)}</text>`;
   for(const p of places){
     const oh=p.o/60, dev=((p.lo-p.o/4+540)%360)-180, j=Math.max(-.42,Math.min(.42,dev/15*.4));
     const cx=X(oh)+cw/2+j*cw, cy=yy(p.la), on=now>=p.t;
     p.cx=cx;p.cy=cy;
     if(on)s+=`<circle cx="${cx}" cy="${cy}" r="${p.c?5:4}" fill="#ffd8b8" opacity=".55" filter="url(#g)"/><circle cx="${cx}" cy="${cy}" r="${p.c?2.8:2.2}" fill="#ffe9d6"/>`;
-    else s+=`<rect x="${cx-1.6}" y="${cy-1.6}" width="3.2" height="3.2" fill="#3d6159"/>`;
+    else s+=`<rect x="${cx-1.6}" y="${cy-1.6}" width="3.2" height="3.2" fill="#3e5379"/>`;
   }
   const labels=narrow?['Kiribati','Japan','Ukraine','Pago Pago']:['Kiribati','New Zealand','Japan','India','Ukraine','United Kingdom','United States','Pago Pago'];
   for(const n of labels){const p=places.find(q=>q.n===n);if(!p)continue;
     const anchor=p.cx>W-70?'end':p.cx<70?'start':'middle', dy=n==='United Kingdom'?16:-9;
-    s+=`<text x="${p.cx}" y="${p.cy+dy}" fill="${now>=p.t?'#ffd8b8':'#a7bdb6'}" font-size="12" text-anchor="${anchor}">${esc(n==='Kiribati'?'Kiritimati':n==='United Kingdom'?'London':n==='United States'?'New York':n==='Ukraine'?'Kyiv':n==='Japan'?'Tokyo':n==='India'?'Delhi':n==='New Zealand'?'Auckland':n)}</text>`}
+    s+=`<text x="${p.cx}" y="${p.cy+dy}" fill="${now>=p.t?'#ffd8b8':'#a9b7cf'}" font-size="12" text-anchor="${anchor}">${esc(n==='Kiribati'?'Kiritimati':n==='United Kingdom'?'London':n==='United States'?'New York':n==='Ukraine'?'Kyiv':n==='Japan'?'Tokyo':n==='India'?'Delhi':n==='New Zealand'?'Auckland':n)}</text>`}
   if(sg){
     for(const p of sg.ps)s+=`<circle class="hl" cx="${p.cx}" cy="${p.cy}" r="8" fill="none" stroke="#ff8f6b" stroke-width="2"/>`;
     if(sg.ps.length<=3)for(const p of sg.ps){const anchor=p.cx>W-70?'end':p.cx<70?'start':'middle';
-      s+=`<text x="${p.cx}" y="${p.cy-12}" fill="#ff8f6b" font-size="13" font-weight="600" text-anchor="${anchor}" stroke="#0f2422" stroke-width="3" paint-order="stroke">${esc(p.n)}</text>`}
+      s+=`<text x="${p.cx}" y="${p.cy-12}" fill="#ff8f6b" font-size="13" font-weight="600" text-anchor="${anchor}" stroke="#0d1a30" stroke-width="3" paint-order="stroke">${esc(p.n)}</text>`}
   }
   if(now>=START&&now<=END+36e5){
     s+=`<line x1="${lx}" x2="${lx}" y1="${top-6}" y2="${H-bot+4}" stroke="#ff8f6b" stroke-width="5" opacity=".25"/><line x1="${lx}" x2="${lx}" y1="${top-6}" y2="${H-bot+4}" stroke="#ff8f6b" stroke-width="1.5"/>`;
     s+=`<text x="${lx<90?lx+6:lx-6}" y="${top-12}" fill="#ff8f6b" font-size="13" font-weight="600" text-anchor="${lx<90?'start':'end'}">Midnight</text>`;
   }
   const ux=X(myOff()/60)+cw/2;
-  s+=`<path d="M${ux-6} ${H-bot+2}h12l-6 -8z" fill="#ff8f6b"/><text x="${Math.max(16,Math.min(W-16,ux))}" y="${top-12}" fill="#eef2ee" font-size="12" text-anchor="middle" opacity="${now>=START&&Math.abs(ux-lx)<60?0:1}">You</text>`;
+  s+=`<path d="M${ux-6} ${H-bot+2}h12l-6 -8z" fill="#ff8f6b"/><text x="${Math.max(16,Math.min(W-16,ux))}" y="${top-12}" fill="#eef2f8" font-size="12" text-anchor="middle" opacity="${now>=START&&Math.abs(ux-lx)<60?0:1}">You</text>`;
   svg.innerHTML=s;
 }
 const ro=new ResizeObserver(drawMap);ro.observe(svg);
