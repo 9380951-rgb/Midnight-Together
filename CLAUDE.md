@@ -3,6 +3,7 @@
 A mobile web app for people who will greet the New Year alone. It shows midnight travelling around the world, time zone by time zone, and gives people a quiet place to be together while it happens: a live map, a shared chat in English, and private conversations that only open when both people agree.
 
 - **Live preview:** https://claude.ai/artifact/Jq5yhF9NLhcWnG83bSpb9V (artifact slug `9062202b-52b4-4231-9e10-495f56bc36dc`)
+- **GitHub Pages:** https://9380951-rgb.github.io/Midnight-Together/ (map, countdown and midnight moment only; **the chat does not work here**, see Limitations)
 - **Source:** `index.html`, one self-contained file (HTML, CSS and JS), next to this file
 - **Status:** first clickable version, built 5 Dec 2026. The map and time logic are real; the chat has not yet been tested with several people at once.
 
@@ -65,6 +66,8 @@ The owner's original brief, condensed:
 ### Files and deployment
 - Everything is in `index.html`: styles per section, markup, one script at the end of `<body>`.
 - Publish the file to the artifact above. Its declared capabilities are `db` (shared store) and `user` (viewer id). Libraries: none. Fonts: Google Fonts (Newsreader, Figtree).
+- GitHub Pages also serves `main` (from the repo root), rebuilt automatically about a minute after each merge. It is a plain website, so `window.claude` and the artifact `db` don't exist there: the Chat tab shows "The conversation is closed in this view", and profiles can't be saved (only the time zone, in `localStorage`). Pages publishes the whole of `main`, including this file and `README.md`.
+- After merging to `main`, also republish the artifact, or the two versions drift apart.
 - Routes are hash-based: `#map`, `#chat`, `#profile`.
 
 ### Time model
@@ -105,7 +108,7 @@ rules:
 
 ## 6. Known limitations of this version
 
-1. **Strangers can't join.** Artifact `db` lets only the owner, invited Editors and Contributors in the owner's organization write. Other signed-in visitors can only read; signed-out visitors can't even read. **For a real public launch, the chat needs its own backend** (e.g. Firebase or Supabase, with auth) and, for iOS/Android, store apps or a PWA.
+1. **Strangers can't join.** Artifact `db` lets only the owner, invited Editors and Contributors in the owner's organization write. Other signed-in visitors can only read; signed-out visitors can't even read. On the GitHub Pages copy nobody can read or write the chat at all. **For a real public launch, the chat needs its own backend** (e.g. Firebase or Supabase, with auth) and, for iOS/Android, store apps or a PWA.
 2. **Private chats are not private at the data level.** Every `dm/<uid>` doc is readable by anyone who can open the page (via dev tools). The app tells users this ("Preview build: private chats are not encrypted yet"). Fixing it needs a backend with per-conversation access rules.
 3. **No moderation tooling.** Reports land in the reporter's own `dm/<uid>.rep`, and nobody is notified. The owner would have to read the db by hand. There is no word filter.
 4. **No presence.** There is no "N people online"; the app counts profiles and countries instead.
