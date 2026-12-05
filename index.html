@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, quiet, a friend keeping you company at night; never loud.
+   IDEA: a row of lit windows across a dark town; every capital is a window that lights up at its midnight.
+   PICTURE: the world drawn in time: 26 columns, one per hour, a coral midnight line sweeping right to left.
+   COLOUR and TYPE: pine night #0f2422, frost #eef2ee, lantern coral #ff8f6b, window glow #ffd8b8; Newsreader + Figtree.
+   LAYOUT: a single phone column, the map up top, bottom tab bar, sheets that slide up. */
+:root{color-scheme:dark;--bg:#0f2422;--raise:#163330;--line:#25463f;--ink:#eef2ee;--mute:#a7bdb6;--acc:#ff8f6b;--lit:#ffd8b8;--dim:#3d6159;--serif:"Newsreader",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Figtree",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{height:100dvh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 10px;padding-top:max(14px,env(safe-area-inset-top))}
+.brand{font-family:var(--serif);font-style:italic;font-size:22px;letter-spacing:-.01em}
+.brand b{color:var(--acc);font-weight:500}
+.clock{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+main{flex:1;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:4px 20px 28px;display:none}
+.screen.on{display:block}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:var(--bg)}
+.tabs button{background:none;border:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;color:var(--mute);position:relative}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs button[aria-current=page] svg{stroke:var(--acc)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6}
+.dot{position:absolute;top:10px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--acc);display:none}
+.dot.on{display:block}
+</style>
+<div class="app">
+<header class="top"><div class="brand">Midnight <b>Together</b></div><div class="clock" id="clock"></div></header>
+<main>
+
+<style>
+.lede{padding:6px 0 14px}
+.lede p{margin:0;color:var(--mute);font-size:16px}
+.lede h1{font-size:clamp(30px,8vw,42px);line-height:1.06;margin:4px 0 8px}
+.lede h1 em{font-style:italic;color:var(--lit)}
+.next{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.next strong{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:600;white-space:nowrap}
+.fig{position:relative;height:clamp(260px,62vw,360px);margin:0 -20px;background:linear-gradient(#0f2422,#102a27)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:14px;color:var(--mute);margin:10px 0 18px}
+.you{background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:2px;margin-bottom:26px}
+.you span{color:var(--mute);font-size:15px}
+.you b{font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.sub{font-size:24px;margin:0 0 10px}
+.journey{list-style:none;margin:0;padding:0}
+.journey li{display:grid;grid-template-columns:5.2em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.journey time{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.journey time small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.journey .w{color:var(--mute);font-size:15px}
+.journey .p{color:var(--ink)}
+.journey li.done{opacity:.55}
+.journey li.done .w::before{content:"In the new year · ";color:var(--lit)}
+.journey li.now{background:linear-gradient(90deg,rgba(255,143,107,.14),transparent);margin-inline:-20px;padding-inline:20px}
+</style>
+<section class="screen on" id="map">
+  <div class="lede">
+    <p id="kNow">Right now</p>
+    <h1 id="hNow">Finding midnight…</h1>
+    <div class="next" id="pNext"></div>
+  </div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Time zones of the world, lit where the new year has already begun"></svg></div>
+  <p class="cap">Drawn in time, not space: each column is one hour of the 26 between the first midnight and the last. Every light is a country's capital or a big city, glowing once its new year has begun.</p>
+  <div class="you" id="you"></div>
+  <h2 class="sub">Midnight's journey</h2>
+  <ol class="journey" id="journey"></ol>
+</section>
+
+<style>
+#chat.on{display:flex;flex-direction:column;padding-bottom:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--raise);border-radius:12px;padding:4px;margin-bottom:10px;flex:none}
+.seg button{border:0;background:none;min-height:44px;border-radius:9px;color:var(--mute);font-weight:600;position:relative}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#2a120a;font-size:13px;margin-left:6px}
+.badge:empty{display:none}
+.pane{flex:1;overflow-y:auto;display:none;margin-inline:-20px;padding:0 20px}
+.pane.on{display:block}
+.feed{list-style:none;margin:0;padding:6px 0 10px;display:flex;flex-direction:column;gap:14px}
+.msg .who{background:none;border:0;padding:0;font-weight:700;color:var(--lit);font-size:15px;min-height:28px}
+.msg .who:disabled{cursor:default}
+.msg .who small{font-weight:400;color:var(--mute);margin-left:6px}
+.msg p{margin:1px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.me .who{color:var(--acc)}
+.sys{text-align:center;color:var(--mute);font-size:15px;padding:8px 10px;border-block:1px solid var(--line)}
+.sys b{font-family:var(--serif);font-weight:500;font-style:italic;color:var(--lit);font-size:18px;display:block}
+.glass{color:var(--mute);font-size:15px;display:flex;gap:8px;align-items:center}
+.glass svg{width:18px;height:18px;stroke:var(--lit);fill:none;stroke-width:1.5;flex:none}
+.empty{text-align:center;color:var(--mute);padding:36px 12px}
+.empty h3{color:var(--ink);font-size:24px;margin-bottom:6px}
+.compose{flex:none;border-top:1px solid var(--line);margin-inline:-20px;padding:10px 20px 12px;background:var(--bg)}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:48px;max-height:120px;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.35}
+.btn{border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:700;background:var(--acc);color:#2a120a;white-space:nowrap}
+.btn.ghost{background:var(--raise);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.iconbtn{width:48px;padding:0;display:grid;place-items:center}
+.iconbtn svg{width:22px;height:22px;stroke:var(--lit);fill:none;stroke-width:1.6}
+.hint{font-size:14px;color:var(--lit);margin:0 0 8px;display:none}
+.hint.on{display:block}
+.meta{font-size:14px;color:var(--mute);margin:8px 0 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.join{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--mute);font-size:15px}
+.people{list-style:none;margin:0;padding:0}
+.people li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.people .nm{flex:1}
+.people .nm b{display:block}
+.people .nm span{color:var(--mute);font-size:15px}
+.people .acts{display:flex;gap:8px}
+.people .btn{min-height:44px;padding:0 14px;font-size:15px}
+.lbl{font-size:14px;color:var(--mute);margin:18px 0 0}
+.thhead{display:flex;align-items:center;gap:10px;padding:4px 0 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg)}
+.thhead b{flex:1;font-family:var(--serif);font-weight:500;font-size:22px}
+.back{background:none;border:0;min-height:44px;min-width:44px;color:var(--acc);font-weight:600;padding:0}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<section class="screen" id="chat">
+  <div class="seg" role="group" aria-label="Conversations">
+    <button id="segAll" aria-pressed="true">Everyone</button>
+    <button id="segDm" aria-pressed="false">Private<span class="badge" id="badge"></span></button>
+  </div>
+  <div class="pane on" id="paneAll"><ul class="feed" id="feed"></ul></div>
+  <div class="pane" id="paneDm"></div>
+  <div class="compose" id="compose"></div>
+</section>
+
+<style>
+.form{display:grid;gap:18px;padding-top:6px}
+.field{display:grid;gap:6px}
+.field label{font-weight:600}
+.field small{color:var(--mute);font-size:14px}
+.field input,.field select{min-height:50px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:17px;width:100%}
+.switch{display:flex;gap:14px;align-items:flex-start;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.switch input{width:24px;height:24px;accent-color:var(--acc);flex:none;margin-top:2px}
+.switch span{color:var(--mute);font-size:15px;display:block}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:22px}
+.card h3{font-size:22px;margin-bottom:6px}
+.card p{margin:0 0 12px;color:var(--mute);font-size:16px}
+.card a{color:var(--acc);font-weight:600}
+.saved{color:var(--lit);font-size:15px;min-height:22px}
+</style>
+<section class="screen" id="profile">
+  <div class="lede"><p>Your profile</p><h1>Who's here tonight?</h1></div>
+  <form class="form" id="pform">
+    <div class="field"><label for="fName">Name people see</label><input id="fName" maxlength="24" autocomplete="nickname" placeholder="A first name or a nickname"><small>No surnames needed. Many people here use a nickname.</small></div>
+    <div class="field"><label for="fBio">A line about you <small>(optional)</small></label><input id="fBio" maxlength="70" placeholder="Tea, a cat, and a window over the city"></div>
+    <div class="field"><label for="fZone">Where you'll meet midnight</label><select id="fZone"></select><small>Only your time zone is shared, never your exact place.</small></div>
+    <label class="switch"><input type="checkbox" id="fOpen" checked><div>Let people ask to raise a glass with me<span>They can send you a private request. Nothing opens until you say yes.</span></div></label>
+    <button class="btn" type="submit" id="fSave">Save profile</button>
+    <div class="saved" id="fMsg" role="status"></div>
+  </form>
+  <div class="card"><h3>See your midnight</h3><p>Watch the moment exactly as it will appear when your clock reaches 00:00.</p><button class="btn ghost" id="preview" type="button">Preview my midnight</button></div>
+  <div class="card"><h3>If tonight feels heavy</h3><p>You can talk to a trained person for free, in your own language. Find a helpline in your country:</p><a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a></div>
+  <div class="card"><h3>About this preview</h3><p id="about">This is an early preview. The conversation works for people the host has invited. Private chats in this preview are not encrypted, so please don't share anything you'd want to keep private.</p></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Screens">
+  <button data-go="map" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Map</button>
+  <button data-go="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<i class="dot" id="tabDot"></i></button>
+  <button data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
+</nav>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(6,16,15,.6);display:none;z-index:5}
+.scrim.on{display:block}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(600px,100%);background:var(--raise);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));z-index:6;transition:transform .28s ease;border:1px solid var(--line)}
+.sheet.on{transform:translate(-50%,0)}
+.sheet h3{font-size:30px}
+.sheet .z{color:var(--mute);margin:2px 0 10px}
+.sheet .bio{margin:0 0 18px;font-style:italic;font-family:var(--serif);font-size:19px}
+.sheet .acts{display:grid;gap:10px}
+.sheet .small{display:flex;gap:10px}
+.sheet .small .btn{flex:1}
+.moment{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 70%,#1c3d39 0,#0f2422 60%);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px}
+.moment.on{display:flex}
+.moment .n{font-family:var(--serif);font-size:clamp(120px,40vw,200px);line-height:1;color:var(--lit);font-variant-numeric:tabular-nums;animation:breathe 1s ease-in-out infinite}
+.moment h2{font-size:clamp(40px,11vw,56px);line-height:1.05}
+.moment p{color:var(--mute);max-width:26em;margin:14px auto 26px;font-size:18px}
+.moment p b{color:var(--ink);font-weight:600}
+.moment .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.moment small{color:var(--mute);font-size:15px;margin-bottom:10px}
+@keyframes breathe{0%{opacity:.4;transform:scale(.96)}30%{opacity:1;transform:scale(1)}100%{opacity:.85}}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;z-index:10;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shName"></div>
+<div class="moment" id="moment" role="dialog" aria-modal="true" aria-label="Midnight"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GLASS='<svg viewBox="0 0 24 24"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v6M8.5 21h7"/></svg>';
+
+/* Name|IANA zone|lat|lon. c:1 = a country (its capital's time), c:0 = an extra city that keeps its own midnight. */
+const COUNTRIES="Afghanistan|Asia/Kabul|34.5|69.2;Albania|Europe/Tirane|41.3|19.8;Algeria|Africa/Algiers|36.8|3.1;Andorra|Europe/Andorra|42.5|1.5;Angola|Africa/Luanda|-8.8|13.2;Antigua and Barbuda|America/Antigua|17.1|-61.8;Argentina|America/Argentina/Buenos_Aires|-34.6|-58.4;Armenia|Asia/Yerevan|40.2|44.5;Australia|Australia/Sydney|-33.9|151.2;Austria|Europe/Vienna|48.2|16.4;Azerbaijan|Asia/Baku|40.4|49.9;Bahamas|America/Nassau|25|-77.3;Bahrain|Asia/Bahrain|26.2|50.6;Bangladesh|Asia/Dhaka|23.8|90.4;Barbados|America/Barbados|13.1|-59.6;Belarus|Europe/Minsk|53.9|27.6;Belgium|Europe/Brussels|50.8|4.4;Belize|America/Belize|17.3|-88.8;Benin|Africa/Porto-Novo|6.5|2.6;Bhutan|Asia/Thimphu|27.5|89.6;Bolivia|America/La_Paz|-16.5|-68.1;Bosnia and Herzegovina|Europe/Sarajevo|43.9|18.4;Botswana|Africa/Gaborone|-24.7|25.9;Brazil|America/Sao_Paulo|-15.8|-47.9;Brunei|Asia/Brunei|4.9|114.9;Bulgaria|Europe/Sofia|42.7|23.3;Burkina Faso|Africa/Ouagadougou|12.4|-1.5;Burundi|Africa/Bujumbura|-3.4|29.4;Cabo Verde|Atlantic/Cape_Verde|14.9|-23.5;Cambodia|Asia/Phnom_Penh|11.6|104.9;Cameroon|Africa/Douala|3.9|11.5;Canada|America/Toronto|45.4|-75.7;Central African Republic|Africa/Bangui|4.4|18.6;Chad|Africa/Ndjamena|12.1|15;Chile|America/Santiago|-33.4|-70.7;China|Asia/Shanghai|39.9|116.4;Colombia|America/Bogota|4.7|-74.1;Comoros|Indian/Comoro|-11.7|43.3;Congo|Africa/Brazzaville|-4.2|15.2;DR Congo|Africa/Kinshasa|-4.4|15.3;Costa Rica|America/Costa_Rica|9.9|-84.1;Côte d'Ivoire|Africa/Abidjan|6.8|-5.3;Croatia|Europe/Zagreb|45.8|16;Cuba|America/Havana|23.1|-82.4;Cyprus|Asia/Nicosia|35.2|33.4;Czechia|Europe/Prague|50.1|14.4;Denmark|Europe/Copenhagen|55.7|12.6;Djibouti|Africa/Djibouti|11.6|43.1;Dominica|America/Dominica|15.3|-61.4;Dominican Republic|America/Santo_Domingo|18.5|-69.9;Ecuador|America/Guayaquil|-0.2|-78.5;Egypt|Africa/Cairo|30|31.2;El Salvador|America/El_Salvador|13.7|-89.2;Equatorial Guinea|Africa/Malabo|3.8|8.8;Eritrea|Africa/Asmara|15.3|38.9;Estonia|Europe/Tallinn|59.4|24.7;Eswatini|Africa/Mbabane|-26.3|31.1;Ethiopia|Africa/Addis_Ababa|9|38.7;Fiji|Pacific/Fiji|-18.1|178.4;Finland|Europe/Helsinki|60.2|24.9;France|Europe/Paris|48.9|2.4;Gabon|Africa/Libreville|0.4|9.5;Gambia|Africa/Banjul|13.5|-16.6;Georgia|Asia/Tbilisi|41.7|44.8;Germany|Europe/Berlin|52.5|13.4;Ghana|Africa/Accra|5.6|-0.2;Greece|Europe/Athens|38|23.7;Grenada|America/Grenada|12.1|-61.7;Guatemala|America/Guatemala|14.6|-90.5;Guinea|Africa/Conakry|9.6|-13.6;Guinea-Bissau|Africa/Bissau|11.9|-15.6;Guyana|America/Guyana|6.8|-58.2;Haiti|America/Port-au-Prince|18.5|-72.3;Honduras|America/Tegucigalpa|14.1|-87.2;Hungary|Europe/Budapest|47.5|19;Iceland|Atlantic/Reykjavik|64.1|-21.9;India|Asia/Kolkata|28.6|77.2;Indonesia|Asia/Jakarta|-6.2|106.8;Iran|Asia/Tehran|35.7|51.4;Iraq|Asia/Baghdad|33.3|44.4;Ireland|Europe/Dublin|53.3|-6.3;Israel|Asia/Jerusalem|31.8|35.2;Italy|Europe/Rome|41.9|12.5;Jamaica|America/Jamaica|18|-76.8;Japan|Asia/Tokyo|35.7|139.7;Jordan|Asia/Amman|31.9|35.9;Kazakhstan|Asia/Almaty|51.2|71.4;Kenya|Africa/Nairobi|-1.3|36.8;Kiribati|Pacific/Kiritimati|1.9|-157.4;Kuwait|Asia/Kuwait|29.4|48;Kyrgyzstan|Asia/Bishkek|42.9|74.6;Laos|Asia/Vientiane|18|102.6;Latvia|Europe/Riga|56.9|24.1;Lebanon|Asia/Beirut|33.9|35.5;Lesotho|Africa/Maseru|-29.3|27.5;Liberia|Africa/Monrovia|6.3|-10.8;Libya|Africa/Tripoli|32.9|13.2;Liechtenstein|Europe/Vaduz|47.1|9.5;Lithuania|Europe/Vilnius|54.7|25.3;Luxembourg|Europe/Luxembourg|49.6|6.1;Madagascar|Indian/Antananarivo|-18.9|47.5;Malawi|Africa/Blantyre|-14|33.8;Malaysia|Asia/Kuala_Lumpur|3.1|101.7;Maldives|Indian/Maldives|4.2|73.5;Mali|Africa/Bamako|12.6|-8;Malta|Europe/Malta|35.9|14.5;Marshall Islands|Pacific/Majuro|7.1|171.4;Mauritania|Africa/Nouakchott|18.1|-16;Mauritius|Indian/Mauritius|-20.2|57.5;Mexico|America/Mexico_City|19.4|-99.1;Micronesia|Pacific/Pohnpei|6.9|158.2;Moldova|Europe/Chisinau|47|28.9;Monaco|Europe/Monaco|43.7|7.4;Mongolia|Asia/Ulaanbaatar|47.9|106.9;Montenegro|Europe/Podgorica|42.4|19.3;Morocco|Africa/Casablanca|34|-6.8;Mozambique|Africa/Maputo|-26|32.6;Myanmar|Asia/Yangon|19.8|96.1;Namibia|Africa/Windhoek|-22.6|17.1;Nauru|Pacific/Nauru|-0.5|166.9;Nepal|Asia/Kathmandu|27.7|85.3;Netherlands|Europe/Amsterdam|52.4|4.9;New Zealand|Pacific/Auckland|-41.3|174.8;Nicaragua|America/Managua|12.1|-86.3;Niger|Africa/Niamey|13.5|2.1;Nigeria|Africa/Lagos|9.1|7.5;North Korea|Asia/Pyongyang|39|125.8;North Macedonia|Europe/Skopje|42|21.4;Norway|Europe/Oslo|59.9|10.8;Oman|Asia/Muscat|23.6|58.4;Pakistan|Asia/Karachi|33.7|73.1;Palau|Pacific/Palau|7.5|134.6;Palestine|Asia/Gaza|31.9|35.2;Panama|America/Panama|9|-79.5;Papua New Guinea|Pacific/Port_Moresby|-9.4|147.2;Paraguay|America/Asuncion|-25.3|-57.6;Peru|America/Lima|-12|-77;Philippines|Asia/Manila|14.6|121;Poland|Europe/Warsaw|52.2|21;Portugal|Europe/Lisbon|38.7|-9.1;Qatar|Asia/Qatar|25.3|51.5;Romania|Europe/Bucharest|44.4|26.1;Russia|Europe/Moscow|55.8|37.6;Rwanda|Africa/Kigali|-1.9|30.1;Saint Kitts and Nevis|America/St_Kitts|17.3|-62.7;Saint Lucia|America/St_Lucia|14|-61;Saint Vincent|America/St_Vincent|13.2|-61.2;Samoa|Pacific/Apia|-13.8|-171.8;San Marino|Europe/San_Marino|43.9|12.4;São Tomé and Príncipe|Africa/Sao_Tome|0.3|6.7;Saudi Arabia|Asia/Riyadh|24.7|46.7;Senegal|Africa/Dakar|14.7|-17.4;Serbia|Europe/Belgrade|44.8|20.5;Seychelles|Indian/Mahe|-4.6|55.5;Sierra Leone|Africa/Freetown|8.5|-13.2;Singapore|Asia/Singapore|1.35|103.8;Slovakia|Europe/Bratislava|48.1|17.1;Slovenia|Europe/Ljubljana|46.1|14.5;Solomon Islands|Pacific/Guadalcanal|-9.4|160;Somalia|Africa/Mogadishu|2|45.3;South Africa|Africa/Johannesburg|-25.7|28.2;South Korea|Asia/Seoul|37.6|127;South Sudan|Africa/Juba|4.9|31.6;Spain|Europe/Madrid|40.4|-3.7;Sri Lanka|Asia/Colombo|6.9|79.9;Sudan|Africa/Khartoum|15.6|32.5;Suriname|America/Paramaribo|5.9|-55.2;Sweden|Europe/Stockholm|59.3|18.1;Switzerland|Europe/Zurich|46.9|7.4;Syria|Asia/Damascus|33.5|36.3;Taiwan|Asia/Taipei|25|121.5;Tajikistan|Asia/Dushanbe|38.6|68.8;Tanzania|Africa/Dar_es_Salaam|-6.2|35.7;Thailand|Asia/Bangkok|13.8|100.5;Timor-Leste|Asia/Dili|-8.6|125.6;Togo|Africa/Lome|6.1|1.2;Tonga|Pacific/Tongatapu|-21.1|-175.2;Trinidad and Tobago|America/Port_of_Spain|10.7|-61.5;Tunisia|Africa/Tunis|36.8|10.2;Türkiye|Europe/Istanbul|39.9|32.9;Turkmenistan|Asia/Ashgabat|37.9|58.4;Tuvalu|Pacific/Funafuti|-8.5|179.2;Uganda|Africa/Kampala|0.3|32.6;Ukraine|Europe/Kyiv|50.45|30.5;United Arab Emirates|Asia/Dubai|24.5|54.4;United Kingdom|Europe/London|51.5|-0.1;United States|America/New_York|38.9|-77;Uruguay|America/Montevideo|-34.9|-56.2;Uzbekistan|Asia/Tashkent|41.3|69.3;Vanuatu|Pacific/Efate|-17.7|168.3;Vatican City|Europe/Vatican|41.9|12.45;Venezuela|America/Caracas|10.5|-66.9;Vietnam|Asia/Ho_Chi_Minh|21|105.8;Yemen|Asia/Aden|15.4|44.2;Zambia|Africa/Lusaka|-15.4|28.3;Zimbabwe|Africa/Harare|-17.8|31";
+const CITIES="Pago Pago|Pacific/Pago_Pago|-14.3|-170.7;Niue|Pacific/Niue|-19.05|-169.9;Honolulu|Pacific/Honolulu|21.3|-157.9;Marquesas|Pacific/Marquesas|-9|-139.5;Tahiti|Pacific/Tahiti|-17.5|-149.6;Anchorage|America/Anchorage|61.2|-149.9;Vancouver|America/Vancouver|49.3|-123.1;Los Angeles|America/Los_Angeles|34.05|-118.2;Denver|America/Denver|39.7|-105;Chicago|America/Chicago|41.9|-87.6;St. John's|America/St_Johns|47.6|-52.7;Nuuk|America/Nuuk|64.2|-51.7;Manaus|America/Manaus|-3.1|-60;Yekaterinburg|Asia/Yekaterinburg|56.8|60.6;Novosibirsk|Asia/Novosibirsk|55|82.9;Perth|Australia/Perth|-31.95|115.9;Darwin|Australia/Darwin|-12.5|130.8;Adelaide|Australia/Adelaide|-34.9|138.6;Vladivostok|Asia/Vladivostok|43.1|131.9;Kamchatka|Asia/Kamchatka|53|158.65;Tarawa|Pacific/Tarawa|1.45|173;Chatham Islands|Pacific/Chatham|-43.95|-176.55";
+const parse=(s,c)=>s.split(';').map(r=>{const[n,z,la,lo]=r.split('|');return{n,z,la:+la,lo:+lo,c}});
+
+const fmts={};
+function offAt(z,d){ /* minutes east of UTC for zone z at instant d */
+  let f=fmts[z];
+  if(f===undefined){try{f=new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'})}catch(e){f=null}fmts[z]=f}
+  if(!f)return null;
+  const p={};for(const x of f.formatToParts(d))p[x.type]=x.value;
+  const u=Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute);
+  return Math.round((u-Math.floor(d.getTime()/60000)*60000)/60000);
+}
+const now0=new Date();
+const Y=now0.getUTCMonth()>=6?now0.getUTCFullYear()+1:now0.getUTCFullYear();
+const NY=Date.UTC(Y,0,1), REF=new Date(NY);
+const fixZone=z=>offAt(z,REF)===null&&z==='Europe/Kyiv'?'Europe/Kiev':z;
+const places=[...parse(COUNTRIES,1),...parse(CITIES,0)].map(p=>{p.z=fixZone(p.z);p.o=offAt(p.z,REF);p.t=NY-p.o*60000;return p}).filter(p=>p.o!==null);
+const nCountries=places.filter(p=>p.c).length;
+const groups=[];
+for(const p of [...places].sort((a,b)=>a.t-b.t||b.c-a.c||a.n.localeCompare(b.n))){
+  const g=groups[groups.length-1];
+  if(g&&g.t===p.t)g.ps.push(p);else groups.push({t:p.t,o:p.o,ps:[p]});
+}
+const START=groups[0].t, END=groups[groups.length-1].t;
+const fmtOff=o=>{const s=o<0?'−':'+',a=Math.abs(o),h=Math.floor(a/60),m=a%60;return 'UTC'+s+h+(m?':'+String(m).padStart(2,'0'):'')};
+const gName=(g,max=3)=>{const ns=g.ps.map(p=>p.n);return ns.length<=max?ns.join(', ').replace(/, ([^,]*)$/,' & $1'):ns.slice(0,max).join(', ')+' & '+(ns.length-max)+' more'};
+const dur=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
+  return d?`${d}d ${h}h ${m}m`:h?`${h}h ${m}m`:m?`${m}m ${String(s).padStart(2,'0')}s`:`${s}s`};
+const tLocal=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const dLocal=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+
+let store=null; try{store=window.localStorage}catch(e){}
+const ls={get(k){try{return store?.getItem(k)}catch(e){return null}},set(k,v){try{store?.setItem(k,v)}catch(e){}}};
+const detected=fixZone(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
+let myZone=ls.get('mt-zone')||detected;
+const myOff=()=>offAt(myZone,REF)??0;
+const myT=()=>NY-myOff()*60000;
+
+/* ---------- Map ---------- */
+const svg=$('svg');
+function drawMap(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const now=Date.now(), narrow=W<520, px=narrow?14:24, top=28, bot=34;
+  const cw=(W-2*px)/26, X=h=>px+(h+12)*cw;
+  const yy=la=>top+(72-la)/122*(H-top-bot);
+  const lineH=Math.max(-12,Math.min(14,-(now-NY)/36e5));
+  let s='<defs><filter id="g" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="3.5"/></filter><linearGradient id="lit" x1="0" x2="1"><stop offset="0" stop-color="#ff8f6b" stop-opacity=".16"/><stop offset=".25" stop-color="#ffd8b8" stop-opacity=".07"/><stop offset="1" stop-color="#ffd8b8" stop-opacity=".04"/></linearGradient></defs>';
+  for(let i=0;i<26;i++)if(i%2)s+=`<rect x="${px+i*cw}" y="${top-6}" width="${cw}" height="${H-top-bot+12}" fill="#ffffff" opacity=".025"/>`;
+  const lx=X(lineH);
+  if(now>=START)s+=`<rect x="${lx}" y="${top-6}" width="${W-px-lx}" height="${H-top-bot+12}" fill="url(#lit)"/>`;
+  const step=narrow?4:2;
+  for(let h=-12;h<=14;h+=step)s+=`<text x="${X(h)+cw/2}" y="${H-12}" fill="#a7bdb6" font-size="12" text-anchor="middle">${h>0?'+':h<0?'−':''}${Math.abs(h)}</text>`;
+  for(const p of places){
+    const oh=p.o/60, dev=((p.lo-p.o/4+540)%360)-180, j=Math.max(-.42,Math.min(.42,dev/15*.4));
+    const cx=X(oh)+cw/2+j*cw, cy=yy(p.la), on=now>=p.t;
+    p.cx=cx;p.cy=cy;
+    if(on)s+=`<circle cx="${cx}" cy="${cy}" r="${p.c?5:4}" fill="#ffd8b8" opacity=".55" filter="url(#g)"/><circle cx="${cx}" cy="${cy}" r="${p.c?2.8:2.2}" fill="#ffe9d6"/>`;
+    else s+=`<rect x="${cx-1.6}" y="${cy-1.6}" width="3.2" height="3.2" fill="#3d6159"/>`;
+  }
+  const labels=narrow?['Kiribati','Japan','Ukraine','Pago Pago']:['Kiribati','New Zealand','Japan','India','Ukraine','United Kingdom','United States','Pago Pago'];
+  for(const n of labels){const p=places.find(q=>q.n===n);if(!p)continue;
+    const anchor=p.cx>W-70?'end':p.cx<70?'start':'middle', dy=n==='United Kingdom'?16:-9;
+    s+=`<text x="${p.cx}" y="${p.cy+dy}" fill="${now>=p.t?'#ffd8b8':'#a7bdb6'}" font-size="12" text-anchor="${anchor}">${esc(n==='Kiribati'?'Kiritimati':n==='United Kingdom'?'London':n==='United States'?'New York':n==='Ukraine'?'Kyiv':n==='Japan'?'Tokyo':n==='India'?'Delhi':n==='New Zealand'?'Auckland':n)}</text>`}
+  if(now>=START&&now<=END+36e5){
+    s+=`<line x1="${lx}" x2="${lx}" y1="${top-6}" y2="${H-bot+4}" stroke="#ff8f6b" stroke-width="5" opacity=".25"/><line x1="${lx}" x2="${lx}" y1="${top-6}" y2="${H-bot+4}" stroke="#ff8f6b" stroke-width="1.5"/>`;
+    s+=`<text x="${lx<90?lx+6:lx-6}" y="${top-12}" fill="#ff8f6b" font-size="13" font-weight="600" text-anchor="${lx<90?'start':'end'}">Midnight</text>`;
+  }
+  const ux=X(myOff()/60)+cw/2;
+  s+=`<path d="M${ux-6} ${H-bot+2}h12l-6 -8z" fill="#ff8f6b"/><text x="${Math.max(16,Math.min(W-16,ux))}" y="${top-12}" fill="#eef2ee" font-size="12" text-anchor="middle" opacity="${now>=START&&Math.abs(ux-lx)<60?0:1}">You</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(drawMap);ro.observe(svg);
+
+function renderMapText(){
+  const now=Date.now();
+  const inC=places.filter(p=>p.c&&now>=p.t).length;
+  const nxt=groups.find(g=>g.t>now);
+  if(now<START){
+    $('kNow').textContent='Right now';
+    $('hNow').innerHTML=`The world is getting ready for <em>${Y}</em>`;
+    $('pNext').innerHTML=`<span>First midnight, in Kiritimati:</span><strong>${dur(START-now)}</strong>`;
+  }else if(inC<nCountries||nxt){
+    $('kNow').textContent='Right now';
+    $('hNow').innerHTML=`<em>${inC}</em> of ${nCountries} countries are already in ${Y}`;
+    $('pNext').innerHTML=nxt?`<span>Next: ${esc(gName(nxt))}</span><strong>${dur(nxt.t-now)}</strong>`:'';
+  }else{
+    $('kNow').textContent='Midnight has gone all the way around';
+    $('hNow').innerHTML=`All ${nCountries} countries are in <em>${Y}</em>. We got here together.`;
+    $('pNext').innerHTML='';
+  }
+  const mt=myT();
+  $('you').innerHTML=now<mt
+    ?`<span>Your midnight · ${esc(fmtOff(myOff()))}</span><b>${dur(mt-now)}</b><span>${esc(dLocal(mt))}, ${esc(tLocal(mt))} on your clock. ${places.filter(p=>p.c&&p.t<mt).length} countries will be there before you.</span>`
+    :`<span>You're in ${Y}</span><b>Happy New Year</b><span>You crossed midnight ${dur(now-mt)} ago, together with ${esc(gName(groups.find(g=>g.t===mt)||{ps:[]},2)||'your time zone')}.</span>`;
+}
+function renderJourney(){
+  const now=Date.now(), cur=[...groups].reverse().find(g=>g.t<=now);
+  $('journey').innerHTML=groups.map(g=>`<li class="${g.t<=now?'done':''} ${g===cur&&now-g.t<36e5?'now':''}"><time>${esc(tLocal(g.t))}<small>${esc(dLocal(g.t))}</small></time><div><div class="p">${esc(gName(g,4))}</div><div class="w">${esc(fmtOff(g.o))}</div></div></li>`).join('');
+}
+
+/* ---------- Navigation ---------- */
+const views=['map','chat','profile'];
+function go(v){if(!views.includes(v))v='map';
+  for(const s of views)$(s).classList.toggle('on',s===v);
+  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(v==='chat'){$('tabDot').classList.remove('on');scrollFeed(true)}
+  if(v==='map')drawMap();
+  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+/* ---------- Shared state ---------- */
+let db=null,user=null,me=null,canWrite=null,status='loading';
+let profiles={},posts={},dms={},mine={p:null,m:[],d:{req:{},ans:{},block:{},rep:{},th:{}}};
+const queue={};
+function write(path,data){
+  queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{
+    if(e&&e.code==='invalid_argument'){canWrite=false;toast('Your access lets you watch, not write.');renderAll()}
+    else if(e&&e.code==='quota_exceeded')toast('The conversation is full right now.');
+    else toast('That didn\'t go through. Please try again.');
+  });
+  return queue[path];
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const nm=id=>id===me&&mine.p?mine.p.n:(profiles[id]?.n||'Someone');
+const hidden=id=>mine.d.block?.[id]||dms[id]?.block?.[me];
+
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3200)}
+
+/* ---------- Chat ---------- */
+let pane='all',thread=null;
+$('segAll').onclick=()=>{pane='all';thread=null;renderChat()};
+$('segDm').onclick=()=>{pane='dm';renderChat()};
+function feedItems(){
+  const now=Date.now(),items=[];
+  for(const [id,d] of Object.entries(posts)){if(hidden(id))continue;for(const m of (id===me?mine.m:(d.m||[])))items.push({u:id,t:m.t,x:m.x,k:m.k})}
+  if(me&&!posts[me])for(const m of mine.m)items.push({u:me,t:m.t,x:m.x,k:m.k});
+  for(const g of groups)if(g.t<=now&&g.t>now-40*36e5)items.push({sys:1,t:g.t,g});
+  return items.sort((a,b)=>a.t-b.t).slice(-160);
+}
+function scrollFeed(force){const p=$('paneAll');if(force||p.scrollHeight-p.scrollTop-p.clientHeight<140)requestAnimationFrame(()=>p.scrollTop=p.scrollHeight)}
+let seen=0;
+function renderFeed(){
+  const it=feedItems();
+  if(status==='off'){$('feed').innerHTML=`<li class="empty"><h3>The conversation is closed in this view</h3>Sign in to Claude and open the link the host shared with you to join. The map works for everyone.</li>`;return}
+  if(status==='loading'){$('feed').innerHTML=`<li class="empty">Opening the conversation…</li>`;return}
+  if(status==='slow'&&!it.length){$('feed').innerHTML=`<li class="empty">The conversation can't be reached yet. It will appear by itself as soon as it can.</li>`;return}
+  const people=it.filter(i=>!i.sys);
+  let h=people.length?'':`<li class="empty"><h3>It's quiet here for now</h3>That's all right. You can simply watch midnight travel around the world, or be the first to say hello.</li>`;
+  h+=it.map(i=>{
+    if(i.sys)return `<li class="sys"><b>Welcome to ${Y}, ${esc(gName(i.g,2))}</b>Midnight at ${esc(tLocal(i.t))} your time · ${esc(fmtOff(i.g.o))}</li>`;
+    const who=esc(nm(i.u)),tz=profiles[i.u]?.z?esc(fmtOff(offAt(profiles[i.u].z,REF)??0)):'';
+    if(i.k==='g')return `<li class="glass">${GLASS}<span><b>${who}</b> raised a glass · ${esc(tLocal(i.t))}</span></li>`;
+    return `<li class="msg ${i.u===me?'me':''}"><button class="who" data-u="${esc(i.u)}" ${i.u===me?'disabled':''}>${who}<small>${tz} · ${esc(tLocal(i.t))}</small></button><p>${esc(i.x)}</p></li>`;
+  }).join('');
+  $('feed').innerHTML=h;
+  const last=people.length?people[people.length-1].t:0;
+  if(last>seen&&people[people.length-1].u!==me&&!$('chat').classList.contains('on'))$('tabDot').classList.add('on');
+  seen=Math.max(seen,last);
+}
+$('feed').addEventListener('click',e=>{const b=e.target.closest('.who');if(b&&!b.disabled)openSheet(b.dataset.u)});
+
+function rel(o){
+  const d=mine.d,t=dms[o]||{};
+  const iReq=d.req?.[o],theyReq=t.req?.[me],myAns=d.ans?.[o],theirAns=t.ans?.[me];
+  const ok=(iReq&&theirAns==='y')||(theyReq&&myAns==='y');
+  return{ok,incoming:theyReq&&!myAns&&!ok,waiting:iReq&&!theirAns&&!ok,no:iReq&&theirAns==='n'&&!ok,last:Math.max(iReq||0,theyReq||0)};
+}
+function contacts(){
+  const ids=new Set(Object.keys(mine.d.req||{}));
+  for(const [id,d] of Object.entries(dms))if(d.req?.[me])ids.add(id);
+  ids.delete(me);
+  return [...ids].filter(id=>!hidden(id)).map(id=>({id,...rel(id)}));
+}
+function threadMsgs(o){
+  const a=(mine.d.th?.[o]||[]).map(m=>({...m,u:me})),b=(dms[o]?.th?.[me]||[]).map(m=>({...m,u:o}));
+  return [...a,...b].sort((x,y)=>x.t-y.t);
+}
+function renderDm(){
+  const p=$('paneDm');
+  if(!me||status!=='ready'){p.innerHTML=`<div class="empty"><h3>Private conversations</h3>They open once the conversation is available in this view.</div>`;return}
+  if(thread){
+    const ms=threadMsgs(thread);
+    p.innerHTML=`<div class="thhead"><button class="back" data-a="back">Back</button><b>${esc(nm(thread))}</b><button class="back" data-a="more" data-u="${esc(thread)}">More</button></div>
+    <ul class="feed">${ms.length?ms.map(m=>`<li class="msg ${m.u===me?'me':''}"><span class="who">${esc(nm(m.u))}<small>${esc(tLocal(m.t))}</small></span><p>${esc(m.x)}</p></li>`).join(''):`<li class="empty">You both said yes. Say hello, or simply raise a glass together at midnight.</li>`}</ul>
+    <p class="note">Preview build: private chats are not encrypted yet.</p>`;
+    requestAnimationFrame(()=>p.scrollTop=p.scrollHeight);return;
+  }
+  const cs=contacts().sort((a,b)=>b.last-a.last),inc=cs.filter(c=>c.incoming),chats=cs.filter(c=>c.ok),out=cs.filter(c=>c.waiting||c.no);
+  const row=(c,acts)=>`<li><div class="nm"><b>${esc(nm(c.id))}</b><span>${esc(profiles[c.id]?.b||fmtOff(offAt(profiles[c.id]?.z||'UTC',REF)??0))}</span></div><div class="acts">${acts}</div></li>`;
+  let h='';
+  if(inc.length)h+=`<p class="lbl">Wants to raise a glass with you</p><ul class="people">${inc.map(c=>row(c,`<button class="btn ghost" data-a="no" data-u="${esc(c.id)}">Not now</button><button class="btn" data-a="yes" data-u="${esc(c.id)}">Accept</button>`)).join('')}</ul>`;
+  if(chats.length)h+=`<p class="lbl">Conversations</p><ul class="people">${chats.map(c=>row(c,`<button class="btn ghost" data-a="open" data-u="${esc(c.id)}">Open</button>`)).join('')}</ul>`;
+  if(out.length)h+=`<p class="lbl">Requests you sent</p><ul class="people">${out.map(c=>row(c,`<span class="note">${c.no?'Not now':'Waiting'}</span>`)).join('')}</ul>`;
+  if(!h)h=`<div class="empty"><h3>No private conversations yet</h3>Tap someone's name in Everyone to ask if they'd like to raise a glass with you. Nothing opens until they say yes, and the same goes for you.</div>`;
+  p.innerHTML=h;
+}
+$('paneDm').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const u=b.dataset.u,a=b.dataset.a;
+  if(a==='back'){thread=null;renderChat()}
+  else if(a==='open'){thread=u;renderChat()}
+  else if(a==='more')openSheet(u);
+  else if(a==='yes'||a==='no'){mine.d.ans[u]=a==='yes'?'y':'n';write('dm/'+me,clone(mine.d));if(a==='yes')thread=u;renderChat()}
+});
+
+const nonEn=s=>{const L=s.match(/\p{L}/gu)||[];if(L.length<10)return false;const lat=L.filter(c=>/[a-z]/i.test(c)).length;if(lat/L.length<.7)return true;
+  const w=s.toLowerCase().match(/\p{L}+/gu)||[],sw=new Set(['que','und','ich','nicht','der','die','das','est','les','des','pour','avec','não','você','che','sono','jest','nie','para','muy','pero','como','eine','dass','mais','pas','wie','tak']);
+  return w.filter(x=>sw.has(x)).length>=2};
+let lastSend=0;
+function renderCompose(){
+  const c=$('compose');
+  if(pane==='dm'&&!thread){c.innerHTML='';c.style.display='none';return}
+  c.style.display='';
+  if(status!=='ready'){c.innerHTML=`<p class="meta" style="margin:0">You can still follow midnight on the map.</p>`;return}
+  if(!mine.p){c.innerHTML=`<div class="join"><span>Pick a name to join in. Watching quietly is welcome too.</span><button class="btn" id="toProfile">Choose a name</button></div>`;$('toProfile').onclick=()=>go('profile');return}
+  if(canWrite===false){c.innerHTML=`<p class="meta" style="margin:0">Your access lets you watch the conversation, not write in it.</p>`;return}
+  const dm=pane==='dm';
+  const glasses=Object.values(posts).flatMap(d=>d.m||[]).filter(m=>m.k==='g'&&m.t>Date.now()-36e5).length;
+  c.innerHTML=`<p class="hint" id="hint">This room speaks English, so everyone around the world can understand you. Want to try it in English?</p>
+  <div class="row">${dm?'':`<button class="btn ghost iconbtn" id="glassBtn" aria-label="Raise a glass" title="Raise a glass">${GLASS}</button>`}<textarea id="txt" rows="1" maxlength="400" placeholder="${dm?'Write to '+esc(nm(thread)):'Say something to everyone'}" aria-label="Message"></textarea><button class="btn" id="send">Send</button></div>
+  ${dm?'':`<div class="meta"><span>${glasses} ${glasses===1?'glass':'glasses'} raised in the last hour</span><span>Be kind. Everyone here came for company.</span></div>`}`;
+  const t=$('txt');
+  t.addEventListener('input',()=>{t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';$('hint').classList.toggle('on',nonEn(t.value))});
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(hover:hover)').matches){e.preventDefault();send()}});
+  $('send').onclick=send;
+  if(!dm)$('glassBtn').onclick=raiseGlass;
+}
+function send(){
+  const t=$('txt'),x=t.value.trim();if(!x)return;
+  if(Date.now()-lastSend<2500){toast('A little slower — give others room to answer.');return}
+  lastSend=Date.now();
+  if(pane==='dm'&&thread){const a=mine.d.th[thread]||[];mine.d.th[thread]=[...a,{t:Date.now(),x}].slice(-100);write('dm/'+me,clone(mine.d))}
+  else{mine.m=[...mine.m,{t:Date.now(),x}].slice(-40);write('posts/'+me,{m:clone(mine.m)})}
+  t.value='';t.style.height='';$('hint').classList.remove('on');renderChat();scrollFeed(true);
+}
+function raiseGlass(){
+  if(!me||!mine.p||canWrite===false){toast('Pick a name first to raise a glass.');return}
+  const recent=mine.m.findLast?.(m=>m.k==='g');
+  if(recent&&Date.now()-recent.t<6e4){toast('Your glass is already up.');return}
+  mine.m=[...mine.m,{t:Date.now(),k:'g'}].slice(-40);write('posts/'+me,{m:clone(mine.m)});renderChat();scrollFeed(true);toast('Cheers. Your glass is up.');
+}
+function renderChat(){
+  $('segAll').setAttribute('aria-pressed',pane==='all');$('segDm').setAttribute('aria-pressed',pane==='dm');
+  $('paneAll').classList.toggle('on',pane==='all');$('paneDm').classList.toggle('on',pane==='dm');
+  const inc=me&&status==='ready'?contacts().filter(c=>c.incoming).length:0;
+  $('badge').textContent=inc||'';
+  if(inc)$('tabDot').classList.add('on');
+  const keep=document.activeElement?.id==='txt'?$('txt').value:null;
+  renderFeed();renderDm();renderCompose();
+  if(keep!==null&&$('txt')){$('txt').value=keep;$('txt').focus()}
+}
+
+/* ---------- Person sheet ---------- */
+function closeSheet(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
+$('scrim').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function openSheet(u){
+  const p=profiles[u]||{},r=me?rel(u):{},z=p.z?fmtOff(offAt(p.z,REF)??0)+' · '+p.z.split('/').pop().replace(/_/g,' '):'';
+  let main;
+  if(!mine.p)main=`<button class="btn" data-s="name">Choose a name to reach out</button>`;
+  else if(r.ok)main=`<button class="btn" data-s="open">Open conversation</button>`;
+  else if(r.incoming)main=`<button class="btn" data-s="yes">Accept their request</button>`;
+  else if(r.waiting)main=`<button class="btn" disabled>Request sent</button>`;
+  else if(r.no)main=`<button class="btn" disabled>Not now</button>`;
+  else if(p.o===false)main=`<button class="btn" disabled>Not taking requests tonight</button>`;
+  else main=`<button class="btn" data-s="req">Raise a glass together</button>`;
+  $('sheet').innerHTML=`<h3 id="shName">${esc(p.n||'Someone')}</h3><p class="z">${esc(z)}</p>${p.b?`<p class="bio">${esc(p.b)}</p>`:''}
+  <div class="acts">${main}<div class="small"><button class="btn ghost" data-s="block">Block</button><button class="btn ghost" data-s="report">Report</button></div><button class="btn ghost" data-s="close">Close</button></div>`;
+  $('sheet').dataset.u=u;$('sheet').classList.add('on');$('scrim').classList.add('on');
+  $('sheet').querySelector('.btn:not(:disabled)')?.focus();
+}
+$('sheet').addEventListener('click',e=>{
+  const b=e.target.closest('[data-s]');if(!b)return;const u=$('sheet').dataset.u,s=b.dataset.s;
+  if(s==='close')return closeSheet();
+  if(s==='name'){closeSheet();return go('profile')}
+  if(!me||canWrite===false){toast('Your access lets you watch, not write.');return}
+  if(s==='req'){mine.d.req[u]=Date.now();write('dm/'+me,clone(mine.d));toast('Request sent. They can say yes or not now.')}
+  if(s==='yes'){mine.d.ans[u]='y';write('dm/'+me,clone(mine.d));pane='dm';thread=u}
+  if(s==='open'){pane='dm';thread=u}
+  if(s==='block'){mine.d.block[u]=1;write('dm/'+me,clone(mine.d));toast("Blocked. You won't see each other here anymore.");thread=null}
+  if(s==='report'){mine.d.rep[u]=Date.now();mine.d.block[u]=1;write('dm/'+me,clone(mine.d));toast("Thank you. The host will see your report, and you won't see this person again.");thread=null}
+  closeSheet();renderChat();if(s==='yes'||s==='open')go('chat');
+});
+
+/* ---------- Profile ---------- */
+const zoneOpts=(()=>{const seen=new Map();for(const p of [...places].sort((a,b)=>b.o-a.o))if(!seen.has(p.z))seen.set(p.z,p);
+  if(!seen.has(detected)&&offAt(detected,REF)!==null)seen.set(detected,{z:detected,o:offAt(detected,REF),n:'Your device'});
+  return [...seen.values()].sort((a,b)=>b.o-a.o)})();
+$('fZone').innerHTML=zoneOpts.map(p=>`<option value="${esc(p.z)}">${esc(fmtOff(p.o))} · ${esc(p.z.split('/').pop().replace(/_/g,' '))}${p.c?' ('+esc(p.n)+')':''}</option>`).join('');
+$('fZone').value=myZone;
+function fillForm(){if(mine.p){$('fName').value=mine.p.n||'';$('fBio').value=mine.p.b||'';$('fOpen').checked=mine.p.o!==false;if(mine.p.z){myZone=mine.p.z;$('fZone').value=myZone}}
+  $('fSave').textContent=mine.p?'Save changes':'Join the night'}
+$('pform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const n=$('fName').value.trim().replace(/\s+/g,' ');
+  myZone=$('fZone').value;ls.set('mt-zone',myZone);renderMapText();drawMap();
+  if(!n){$('fMsg').textContent='Your time zone is saved on this device. Add a name to join the conversation.';return}
+  if(!me||status!=='ready'||canWrite===false){$('fMsg').textContent='Saved on this device. The conversation isn\'t available in this view, so your name stays here for now.';return}
+  mine.p={n,b:$('fBio').value.trim(),z:myZone,o:$('fOpen').checked,t:Date.now()};
+  $('fMsg').textContent='Saving…';await write('profiles/'+me,clone(mine.p));
+  $('fMsg').textContent='Saved. Welcome — you\'re not alone tonight.';fillForm();renderChat();
+});
+
+/* ---------- Midnight moment ---------- */
+let momentTimer=null;
+function showMoment(preview){
+  const m=$('moment');clearInterval(momentTimer);m.classList.add('on');
+  let n=10;const target=preview?Date.now()+10000:myT();
+  const tick=()=>{n=Math.ceil((target-Date.now())/1000);
+    if(n>0){m.innerHTML=`<small>${preview?'Preview · ':''}Midnight in ${esc(fmtOff(myOff()))}</small><div class="n" aria-live="polite">${n}</div>`;return}
+    clearInterval(momentTimer);
+    const mt=myT(),same=Object.entries(profiles).filter(([id,p])=>id!==me&&p.z&&NY-(offAt(p.z,REF)??999)*60000===mt).length;
+    const before=places.filter(p=>p.c&&p.t<mt).length;
+    m.innerHTML=`<h2>Happy New Year</h2><p>You're not alone. ${same?`<b>${same} ${same===1?'person':'people'}</b> here crossed midnight with you, and `:''}<b>${before}</b> ${before===1?'country':'countries'} welcomed ${Y} before you${same?'':', and the rest of the world is right behind you'}.</p>
+    <div class="acts"><button class="btn" id="mGlass">Raise a glass</button><button class="btn ghost" id="mClose">Close</button></div>`;
+    $('mGlass').onclick=()=>{if(!preview)raiseGlass();else toast('In the real moment, this raises your glass for everyone.');$('moment').classList.remove('on')};
+    $('mClose').onclick=()=>$('moment').classList.remove('on');$('mGlass').focus();
+  };
+  tick();momentTimer=setInterval(tick,250);
+}
+$('preview').onclick=()=>showMoment(true);
+function checkMoment(){
+  const d=myT()-Date.now(),k='mt-moment-'+Y;
+  if(ls.get(k))return;
+  if((d>0&&d<=10500)||(d<=0&&d>-2*36e5)){ls.set(k,'1');showMoment(false)}
+}
+
+/* ---------- Clock ---------- */
+let lastMin=-1;
+function tick(){
+  const n=new Date();
+  $('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  renderMapText();checkMoment();
+  if(n.getMinutes()!==lastMin){lastMin=n.getMinutes();drawMap();renderJourney()}
+}
+setInterval(tick,1000);
+
+/* ---------- Connect ---------- */
+function renderAll(){renderChat();fillForm()}
+(async()=>{
+  if(typeof window.claude?.use!=='function'){status='off';renderAll();return}
+  const slow=setTimeout(()=>{if(status==='loading'){status='slow';renderAll()}},10000);
+  try{db=await window.claude.use('db');user=await window.claude.use('user')}catch(e){db=null}
+  if(!db){clearTimeout(slow);status='off';renderAll();return}
+  me=user?await user.id():null;
+  canWrite=user?await user.can('data.write'):null;
+  const err=e=>{clearTimeout(slow);if(e&&e.code==='revoked'){status='off'}renderAll()};
+  let got=0;const ready=()=>{if(++got>=3){clearTimeout(slow);status='ready'}renderAll()};
+  let r1=0,r2=0,r3=0;
+  db.collection('profiles').onSnapshot(s=>{profiles={};for(const d of s.docs)profiles[d.id]=d.data()||{};
+    if(me&&profiles[me]&&!s.metadata.hasPendingWrites){mine.p={...profiles[me]};if(mine.p.z){myZone=mine.p.z;ls.set('mt-zone',myZone);drawMap()}}
+    if(!r1++)ready();else renderAll()},err);
+  db.collection('posts').onSnapshot(s=>{posts={};for(const d of s.docs)posts[d.id]=d.data()||{};
+    if(me&&posts[me]&&!s.metadata.hasPendingWrites)mine.m=[...(posts[me].m||[])];
+    if(!r2++)ready();else renderChat()},err);
+  db.collection('dm').onSnapshot(s=>{dms={};for(const d of s.docs)dms[d.id]=d.data()||{};
+    if(me&&dms[me]&&!s.metadata.hasPendingWrites){const d=dms[me];mine.d={req:{...d.req},ans:{...d.ans},block:{...d.block},rep:{...d.rep},th:clone(d.th||{})}}
+    if(!r3++)ready();else renderChat()},err);
+})();
+
+go(location.hash.slice(1)||'map');tick();renderJourney();renderAll();
+}
+</script>
+</body>
+</html>
