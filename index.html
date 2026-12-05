@@ -61,7 +61,19 @@ main{flex:1;overflow:hidden;position:relative}
 .you b{font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
 .sub{font-size:24px;margin:0 0 10px}
 .journey{list-style:none;margin:0;padding:0}
-.journey li{display:grid;grid-template-columns:5.2em 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.journey li{border-top:1px solid var(--line)}
+.journey button{display:grid;grid-template-columns:5.2em 1fr;gap:14px;width:100%;min-height:56px;padding:12px 0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.journey button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.journey li.sel{opacity:1;background:linear-gradient(90deg,rgba(255,143,107,.22),transparent);margin-inline:-20px;padding-inline:17px 20px;border-left:3px solid var(--acc)}
+.journey li.sel .p{color:var(--acc)}
+.pick{display:none;align-items:center;gap:10px;margin-top:10px;background:var(--raise);border:1px solid var(--acc);border-radius:12px;padding:8px 8px 8px 14px;font-size:14px;line-height:1.3}
+.pick.on{display:flex}
+.pick span{flex:1;min-width:0}
+.pick b{color:var(--acc);font-weight:600}
+.pick button{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:22px;cursor:pointer}
+@keyframes hlp{0%,100%{opacity:1}50%{opacity:.35}}
+.hl{animation:hlp 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}}
 .journey time{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .journey time small{display:block;font-weight:400;color:var(--mute);font-size:14px}
 .journey .w{color:var(--mute);font-size:15px}
@@ -77,6 +89,7 @@ main{flex:1;overflow:hidden;position:relative}
     <div class="next" id="pNext"></div>
   </div>
   <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Time zones of the world, lit where the new year has already begun"></svg></div>
+  <div class="pick" id="pick" aria-live="polite"><span id="pickTxt"></span><button type="button" id="pickX" aria-label="Clear highlight">×</button></div>
   <p class="cap">Drawn in time, not space: each column is one hour of the 26 between the first midnight and the last. Every light is a country's capital or a big city, glowing once its new year has begun.</p>
   <div class="you" id="you"></div>
   <h2 class="sub">Midnight's journey</h2>
@@ -253,6 +266,7 @@ const myT=()=>NY-myOff()*60000;
 
 /* ---------- Map ---------- */
 const svg=$('svg');
+let sel=null; /* midnight instant (ms) of the journey row highlighted on the map, or null */
 function drawMap(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
   const now=Date.now(), narrow=W<520, px=narrow?14:24, top=28, bot=34;
@@ -263,6 +277,8 @@ function drawMap(){
   for(let i=0;i<26;i++)if(i%2)s+=`<rect x="${px+i*cw}" y="${top-6}" width="${cw}" height="${H-top-bot+12}" fill="#ffffff" opacity=".025"/>`;
   const lx=X(lineH);
   if(now>=START)s+=`<rect x="${lx}" y="${top-6}" width="${W-px-lx}" height="${H-top-bot+12}" fill="url(#lit)"/>`;
+  const sg=groups.find(g=>g.t===sel);
+  if(sg){const sx=X(sg.o/60);s+=`<rect x="${sx}" y="${top-6}" width="${cw}" height="${H-top-bot+12}" fill="#ff8f6b" opacity=".16"/>`}
   const step=narrow?4:2;
   for(let h=-12;h<=14;h+=step)s+=`<text x="${X(h)+cw/2}" y="${H-12}" fill="#a7bdb6" font-size="12" text-anchor="middle">${h>0?'+':h<0?'−':''}${Math.abs(h)}</text>`;
   for(const p of places){
@@ -276,6 +292,11 @@ function drawMap(){
   for(const n of labels){const p=places.find(q=>q.n===n);if(!p)continue;
     const anchor=p.cx>W-70?'end':p.cx<70?'start':'middle', dy=n==='United Kingdom'?16:-9;
     s+=`<text x="${p.cx}" y="${p.cy+dy}" fill="${now>=p.t?'#ffd8b8':'#a7bdb6'}" font-size="12" text-anchor="${anchor}">${esc(n==='Kiribati'?'Kiritimati':n==='United Kingdom'?'London':n==='United States'?'New York':n==='Ukraine'?'Kyiv':n==='Japan'?'Tokyo':n==='India'?'Delhi':n==='New Zealand'?'Auckland':n)}</text>`}
+  if(sg){
+    for(const p of sg.ps)s+=`<circle class="hl" cx="${p.cx}" cy="${p.cy}" r="8" fill="none" stroke="#ff8f6b" stroke-width="2"/>`;
+    if(sg.ps.length<=3)for(const p of sg.ps){const anchor=p.cx>W-70?'end':p.cx<70?'start':'middle';
+      s+=`<text x="${p.cx}" y="${p.cy-12}" fill="#ff8f6b" font-size="13" font-weight="600" text-anchor="${anchor}" stroke="#0f2422" stroke-width="3" paint-order="stroke">${esc(p.n)}</text>`}
+  }
   if(now>=START&&now<=END+36e5){
     s+=`<line x1="${lx}" x2="${lx}" y1="${top-6}" y2="${H-bot+4}" stroke="#ff8f6b" stroke-width="5" opacity=".25"/><line x1="${lx}" x2="${lx}" y1="${top-6}" y2="${H-bot+4}" stroke="#ff8f6b" stroke-width="1.5"/>`;
     s+=`<text x="${lx<90?lx+6:lx-6}" y="${top-12}" fill="#ff8f6b" font-size="13" font-weight="600" text-anchor="${lx<90?'start':'end'}">Midnight</text>`;
@@ -310,8 +331,19 @@ function renderMapText(){
 }
 function renderJourney(){
   const now=Date.now(), cur=[...groups].reverse().find(g=>g.t<=now);
-  $('journey').innerHTML=groups.map(g=>`<li class="${g.t<=now?'done':''} ${g===cur&&now-g.t<36e5?'now':''}"><time>${esc(tLocal(g.t))}<small>${esc(dLocal(g.t))}</small></time><div><div class="p">${esc(gName(g,4))}</div><div class="w">${esc(fmtOff(g.o))}</div></div></li>`).join('');
+  $('journey').innerHTML=groups.map(g=>`<li class="${g.t<=now?'done':''} ${g===cur&&now-g.t<36e5?'now':''} ${g.t===sel?'sel':''}"><button type="button" data-t="${g.t}" aria-pressed="${g.t===sel}"><time>${esc(tLocal(g.t))}<small>${esc(dLocal(g.t))}</small></time><div><div class="p">${esc(gName(g,4))}</div><div class="w">${esc(fmtOff(g.o))}</div></div></button></li>`).join('');
+  const sg=groups.find(g=>g.t===sel);
+  $('pick').classList.toggle('on',!!sg);
+  if(sg)$('pickTxt').innerHTML=`<b>${esc(tLocal(sg.t))}</b> · ${esc(fmtOff(sg.o))} · ${esc(gName(sg,3))}`;
 }
+/* Tap a row in "Midnight's journey" to highlight those places on the map; tap again or × to clear. */
+function selectGroup(t){
+  sel=sel===t?null:t;
+  renderJourney();drawMap();
+  if(sel!==null){const f=$('fig'),r=f.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)f.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})}
+}
+$('journey').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)selectGroup(+b.dataset.t)});
+$('pickX').addEventListener('click',()=>{if(sel!==null)selectGroup(sel)});
 
 /* ---------- Navigation ---------- */
 const views=['map','chat','profile'];
