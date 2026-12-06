@@ -357,8 +357,45 @@ function go(v){if(!views.includes(v))v='map';
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
+/* ---------- Public backend (Supabase) ----------
+   Outside a Claude artifact (e.g. GitHub Pages) the chat runs on Supabase, so anyone can join.
+   Fill in from Supabase: Project Settings > API. The anon key is public by design; the row rules in
+   supabase/schema.sql are what protect the data. Leave both empty to keep the chat closed. */
+const SB_URL='', SB_KEY='';
+async function openSupabase(){
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const sb=createClient(SB_URL,SB_KEY);
+  const {data:{session}}=await sb.auth.getSession();
+  const cols={},pending={};
+  const col=c=>cols[c]||(cols[c]={docs:new Map(),emit:null});
+  const put=(c,uid,data,at)=>{const m=col(c).docs,o=m.get(uid);if(!o||o.at<=at)m.set(uid,{data,at})};
+  const fail=e=>Object.assign(new Error(e.message||'error'),{code:e.code});
+  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+    const r=p.eventType==='DELETE'?p.old:p.new;if(!r?.col)return;
+    if(p.eventType==='DELETE')col(r.col).docs.delete(r.uid);else put(r.col,r.uid,r.data,Date.parse(r.updated_at));
+    col(r.col).emit?.();
+  }).subscribe();
+  return{
+    uid:session?.user?.id||null,
+    async join(){const {data,error}=await sb.auth.signInAnonymously();if(error)throw fail(error);return data.user.id},
+    doc(path){const [c,uid]=path.split('/');return{async set(data){
+      pending[c]=(pending[c]||0)+1;const at=new Date().toISOString();
+      try{const {error}=await sb.from('docs').upsert({col:c,uid,data,updated_at:at});if(error)throw fail(error);put(c,uid,data,Date.parse(at))}
+      finally{pending[c]--;col(c).emit?.()}}}},
+    collection(c){return{onSnapshot(cb,err){
+      let loaded=false;
+      col(c).emit=()=>{if(loaded)cb({docs:[...col(c).docs].map(([id,d])=>({id,data:()=>d.data})),metadata:{hasPendingWrites:pending[c]>0}})};
+      sb.from('docs').select('uid,data,updated_at').eq('col',c).then(({data,error})=>{
+        if(error)return err?.(fail(error));
+        for(const r of data)put(c,r.uid,r.data,Date.parse(r.updated_at));
+        loaded=true;col(c).emit();
+      });
+    }}}
+  };
+}
+
 /* ---------- Shared state ---------- */
-let db=null,user=null,me=null,canWrite=null,status='loading';
+let db=null,user=null,me=null,canWrite=null,status='loading',isPublic=false;
 let profiles={},posts={},dms={},mine={p:null,m:[],d:{req:{},ans:{},block:{},rep:{},th:{}}};
 const queue={};
 function write(path,data){
@@ -426,7 +463,7 @@ function threadMsgs(o){
 }
 function renderDm(){
   const p=$('paneDm');
-  if(!me||status!=='ready'){p.innerHTML=`<div class="empty"><h3>Private conversations</h3>They open once the conversation is available in this view.</div>`;return}
+  if(!me||status!=='ready'){p.innerHTML=`<div class="empty"><h3>Private conversations</h3>${isPublic&&status==='ready'?'Choose a name in Profile, and you can ask someone to raise a glass with you.':'They open once the conversation is available in this view.'}</div>`;return}
   if(thread){
     const ms=threadMsgs(thread);
     p.innerHTML=`<div class="thhead"><button class="back" data-a="back">Back</button><b>${esc(nm(thread))}</b><button class="back" data-a="more" data-u="${esc(thread)}">More</button></div>
@@ -543,6 +580,10 @@ $('pform').addEventListener('submit',async e=>{
   const n=$('fName').value.trim().replace(/\s+/g,' ');
   myZone=$('fZone').value;ls.set('mt-zone',myZone);renderMapText();drawMap();
   if(!n){$('fMsg').textContent='Your time zone is saved on this device. Add a name to join the conversation.';return}
+  if(!me&&db?.join&&status==='ready'){
+    $('fMsg').textContent='Joining…';
+    try{me=await db.join()}catch(e){$('fMsg').textContent='Couldn\'t join just now. Please try again in a moment.';return}
+  }
   if(!me||status!=='ready'||canWrite===false){$('fMsg').textContent='Saved on this device. The conversation isn\'t available in this view, so your name stays here for now.';return}
   mine.p={n,b:$('fBio').value.trim(),z:myZone,o:$('fOpen').checked,t:Date.now()};
   $('fMsg').textContent='Saving…';await write('profiles/'+me,clone(mine.p));
@@ -586,12 +627,18 @@ setInterval(tick,1000);
 /* ---------- Connect ---------- */
 function renderAll(){renderChat();fillForm()}
 (async()=>{
-  if(typeof window.claude?.use!=='function'){status='off';renderAll();return}
+  const inArtifact=typeof window.claude?.use==='function';
+  if(!inArtifact&&!(SB_URL&&SB_KEY)){status='off';renderAll();return}
   const slow=setTimeout(()=>{if(status==='loading'){status='slow';renderAll()}},10000);
-  try{db=await window.claude.use('db');user=await window.claude.use('user')}catch(e){db=null}
+  if(inArtifact){
+    try{db=await window.claude.use('db');user=await window.claude.use('user')}catch(e){db=null}
+    if(db){me=user?await user.id():null;canWrite=user?await user.can('data.write'):null}
+  }else{
+    try{db=await openSupabase()}catch(e){db=null}
+    if(db){isPublic=true;me=db.uid;canWrite=true;
+      $('about').textContent='This is an early preview. Anyone can join the conversation by choosing a name. Private chats in this preview are not encrypted, so please don\'t share anything you\'d want to keep private.'}
+  }
   if(!db){clearTimeout(slow);status='off';renderAll();return}
-  me=user?await user.id():null;
-  canWrite=user?await user.can('data.write'):null;
   const err=e=>{clearTimeout(slow);if(e&&e.code==='revoked'){status='off'}renderAll()};
   let got=0;const ready=()=>{if(++got>=3){clearTimeout(slow);status='ready'}renderAll()};
   let r1=0,r2=0,r3=0;

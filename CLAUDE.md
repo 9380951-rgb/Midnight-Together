@@ -3,7 +3,7 @@
 A mobile web app for people who will greet the New Year alone. It shows midnight travelling around the world, time zone by time zone, and gives people a quiet place to be together while it happens: a live map, a shared chat in English, and private conversations that only open when both people agree.
 
 - **Live preview:** https://claude.ai/artifact/Jq5yhF9NLhcWnG83bSpb9V (artifact slug `9062202b-52b4-4231-9e10-495f56bc36dc`)
-- **GitHub Pages:** https://9380951-rgb.github.io/Midnight-Together/ (map, countdown and midnight moment only; **the chat does not work here**, see Limitations)
+- **GitHub Pages:** https://9380951-rgb.github.io/Midnight-Together/ (the **public** version: anyone can join the chat once Supabase is set up, see §5 "Public chat on Supabase"; until then the chat is closed there)
 - **Source:** `index.html`, one self-contained file (HTML, CSS and JS), next to this file
 - **Status:** first clickable version, built 5 Dec 2026. The map and time logic are real; the chat has not yet been tested with several people at once.
 
@@ -51,6 +51,7 @@ The owner's original brief, condensed:
 2. **"26 hours" was made precise.** The span from the first time zone (UTC+14, Kiritimati, 31 Dec 12:00 Kyiv) to the last (UTC−12) is 26 h, but UTC−12 is uninhabited. The last inhabited midnight is UTC−11 (American Samoa, Niue), about 1 Jan 13:00 Kyiv. The map still shows all 26 columns.
 3. **The platform was settled.** The owner first said iOS + Android "built on SFAC". That turned out to mean **Claude artifact**, so the app is a web page for now, not a store app.
 4. **Moved from "chat for everyone" to "chat for invited testers"** after checking what artifacts can do (see Limitations). The architecture section explains the real public version.
+6. **Opened to strangers (6 Dec 2026).** Point 1 of `what-is-wrong-1.md`: the people the app is for couldn't write. Owner chose **Supabase**, **anonymous sign-in** and **GitHub Pages**. The artifact keeps its invite-only `db`; the Pages copy uses Supabase with the same data model, so nothing else in the app changed.
 5. **The midnight moment was toned down** from the options I offered (quiet / together / loud) to quiet + a small countdown.
 
 ---
@@ -66,7 +67,23 @@ The owner's original brief, condensed:
 ### Files and deployment
 - Everything is in `index.html`: styles per section, markup, one script at the end of `<body>`.
 - Publish the file to the artifact above. Its declared capabilities are `db` (shared store) and `user` (viewer id). Libraries: none. Fonts: Google Fonts (Newsreader, Figtree).
-- GitHub Pages also serves `main` (from the repo root), rebuilt automatically about a minute after each merge. It is a plain website, so `window.claude` and the artifact `db` don't exist there: the Chat tab shows "The conversation is closed in this view", and profiles can't be saved (only the time zone, in `localStorage`). Pages publishes the whole of `main`, including this file and `README.md`.
+- GitHub Pages also serves `main` (from the repo root), rebuilt automatically about a minute after each merge. It is a plain website, so `window.claude` and the artifact `db` don't exist there. The chat runs on Supabase instead (next section). If `SB_URL`/`SB_KEY` in `index.html` are empty, the Chat tab shows "The conversation is closed in this view" and profiles can't be saved (only the time zone, in `localStorage`). Pages publishes the whole of `main`, including this file, `README.md` and `supabase/schema.sql`.
+
+### Public chat on Supabase
+`index.html` picks its store at start: inside a Claude artifact it uses the artifact `db` as before; anywhere else it uses Supabase if `SB_URL` and `SB_KEY` are filled in. `openSupabase()` wraps Supabase in the same `doc().set()` / `collection().onSnapshot()` calls the app already used, so the rest of the code is unchanged.
+
+- **Storage:** one table, `public.docs (col, uid, data jsonb, updated_at)`, primary key `(col, uid)`. `col` is `profiles`, `posts` or `dm`; `data` has exactly the shapes in the table below. Max 256 KB per document.
+- **Rules (row-level security):** anyone, signed in or not, reads every row (same as the artifact: watchers need no account). Only a signed-in user inserts or updates their own row (`uid = auth.uid()`). Nobody can delete from the app; the owner moderates in the Supabase Table Editor, which bypasses the rules.
+- **Sign-in:** anonymous. Watching needs nothing. The first time someone saves a profile with a name, the app calls `signInAnonymously()`; the session is kept in the browser's storage. Clearing site data or switching device makes a new person.
+- **Live updates:** one realtime channel on `docs`. Older updates never overwrite newer ones (by `updated_at`).
+- **Library:** `@supabase/supabase-js@2`, loaded from jsDelivr only when Supabase is used. The artifact never loads it.
+
+**One-time setup (owner):**
+1. Create a free project at supabase.com.
+2. SQL Editor → paste `supabase/schema.sql` → Run.
+3. Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**. Strongly recommended: turn on CAPTCHA (Authentication → Attack Protection) and keep the anonymous sign-in rate limit low, because anyone can create users.
+4. Project Settings → API: copy the Project URL and the `anon` public key into `SB_URL` and `SB_KEY` near the top of the script in `index.html`. The anon key is meant to be public; the row rules protect the data. Never put the `service_role` key there.
+5. Merge to `main`; Pages rebuilds in about a minute. Open the Pages link on two phones and check that each sees the other's messages.
 - After merging to `main`, also republish the artifact, or the two versions drift apart.
 - Routes are hash-based: `#map`, `#chat`, `#profile`.
 
@@ -108,7 +125,7 @@ rules:
 
 ## 6. Known limitations of this version
 
-1. **Strangers can't join.** Artifact `db` lets only the owner, invited Editors and Contributors in the owner's organization write. Other signed-in visitors can only read; signed-out visitors can't even read. On the GitHub Pages copy nobody can read or write the chat at all. **For a real public launch, the chat needs its own backend** (e.g. Firebase or Supabase, with auth) and, for iOS/Android, store apps or a PWA.
+1. **Strangers can join only on GitHub Pages.** The artifact still lets only the owner, invited Editors and Contributors in the owner's organization write. The Pages copy is open to anyone through Supabase, but only after the one-time setup in §5. The Supabase path has been checked against a fake client only, not a real Supabase project, and every client still downloads every document (no paging; Supabase returns at most 1000 rows per collection by default). For iOS/Android there are still no store apps or PWA.
 2. **Private chats are not private at the data level.** Every `dm/<uid>` doc is readable by anyone who can open the page (via dev tools). The app tells users this ("Preview build: private chats are not encrypted yet"). Fixing it needs a backend with per-conversation access rules.
 3. **No moderation tooling.** Reports land in the reporter's own `dm/<uid>.rep`, and nobody is notified. The owner would have to read the db by hand. There is no word filter.
 4. **No presence.** There is no "N people online"; the app counts profiles and countries instead.
@@ -121,7 +138,7 @@ rules:
 ## 7. Open questions
 
 1. **Who moderates for 26 hours straight, and how?** This is the biggest open question. The owner can't stay awake through the whole night. Options: automatic filters, reports that hide a message after N reports, volunteer moderators per time zone. Undecided.
-2. **Real launch platform and timeline.** Is the 25 Dec launch the artifact (invited people only) or a public app with a backend? The second barely fits the time left.
+2. **Real launch platform and timeline.** Decided 6 Dec: the public launch is the GitHub Pages copy on Supabase. Open: who creates the Supabase project and fills in the keys, and when it is tested with real people before 25 Dec.
 3. **English: hint or block?** The owner said "only English" and also "gently remind". It's built as a non-blocking hint. Confirm.
 4. **Interface language.** English is assumed. Confirm, or decide which languages to support.
 5. **18+ check.** The audience is 18–99, but there is no age gate yet.
